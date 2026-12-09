@@ -173,3 +173,17 @@ fixture comparison and all 131 MLOW tests passed in
 The generic decompiler and verified capture store passed independently in the
 [unwasm workflow](https://github.com/oxidezap/unwasm/actions/runs/33982898581)
 and [whatspec workflow](https://github.com/oxidezap/whatspec/actions/runs/33983145320).
+
+## Low-rate packets with in-band FEC (Aufiero fork)
+
+Used by `lowrate_fec_tests`. A low-rate packet with VAD and TOC bit 1 set carries a redundant copy
+of the previous frames in front of its own; the decoder reads and discards it to reach the main
+frames, as both references do. Upstream's low-rate path (#2067) did not step over it.
+
+| Files | Source |
+|---|---|
+| `lr_c_fec{20,60,120}_*` | the C reference encoder (`84b076e0`) with in-band FEC on and 20 % expected loss, total bitrate 14-16 kbps so the main part lands under the reduced-rate threshold (TOCs `0x56`, `0x4e`, `0x5e`), and its decoder's PCM |
+| `lr_wasm_fec{60,120}_*` | the shipped module's encoder with `OPUS_SET_INBAND_FEC` and `OPUS_SET_PACKET_LOSS_PERC` (4012, 4014) the same way, and its decoder's PCM |
+
+Synthetic input only (`synth_mic.raw`); no recorded call audio. The scripts that produced them are
+in this fork's history at `34ce92c94` and `1c69cfc63` (`scripts/mlow-vectors/lowrate/`).

@@ -13,6 +13,8 @@ mod encode;
 #[cfg(test)]
 mod fixture;
 mod golden;
+#[cfg(test)]
+mod lowrate_fec_tests;
 mod multiframe;
 mod param_decode_match;
 mod params;

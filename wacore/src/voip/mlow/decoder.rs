@@ -384,6 +384,39 @@ impl MlowDecoder {
         // for the per-packet harmonic postfilter.
         let mut packet_lags: Vec<f32> = Vec::with_capacity(frames * 8);
         let mut avg_norm_br = 0.0f32;
+        // A low-rate packet with in-band FEC (VAD and TOC bit 1) carries a redundant copy of the
+        // previous packet's frames in front of its own, coded the same way and always as active
+        // voice. The copy is not used, but it has to be read to get to the main frames. The full
+        // rate has never stepped over it.
+        if low_rate && frame[0] & 0x42 == 0x42 {
+            let mut skipped = self.state.lstate.clone();
+            for f in 0..frames {
+                let lsf = decode_smpl_lsf(&mut dec, tbl, &mut skipped, config, f, true);
+                let pulses = decode_smpl_pulses(
+                    &mut dec,
+                    cc,
+                    SMPL_INTF_LEN as i32,
+                    subframes as i32,
+                    1,
+                    config as i32,
+                    lsf.stage1,
+                );
+                if lsf.stage1 == 1 {
+                    let _ = decode_smpl_pitch(
+                        &mut dec,
+                        mem,
+                        cc,
+                        &mut skipped,
+                        SMPL_INTF_LEN as i32,
+                        subframes as i32,
+                        config as i32,
+                        pulses.subfr,
+                    );
+                } else {
+                    let _ = decode_smpl_gains(&mut dec, cc, subframes as i32, pulses.subfr);
+                }
+            }
+        }
         for f in 0..frames {
             let lsf = decode_smpl_lsf(
                 &mut dec,
