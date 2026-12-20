@@ -361,7 +361,7 @@ impl IqError {
 }
 
 impl Client {
-    pub(crate) fn generate_request_id(&self) -> String {
+    pub fn generate_request_id(&self) -> String {
         self.request_utils.generate_request_id()
     }
 
